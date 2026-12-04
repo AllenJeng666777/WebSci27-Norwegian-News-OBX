@@ -1,20 +1,20 @@
 ﻿"""
 run_all_experiments.py
 -----------------------
-Kjører alle seks eksperimenter konsistent med 56-feature baseline
+Runs all six experiments consistently with the 56-feature baseline
 (model_ready.csv minus {date, ret_next, Direction_Label, ret}).
 
-Eksperimenter:
-  E1a : Ridge, alle 56 features
-  E1b : Ridge, top-15 per fold (fra 56)
+Experiments:
+  E1a : Ridge, all 56 features
+  E1b : Ridge, top-15 per fold (from 56)
   E2a : Ridge, 56 + 3 Cardiff   = 59 features
   E2b : Ridge, 56 + 9 Alexandria = 65 features
-  E3a : Ridge + PCA-5 på MiniLM-384 embeddings  (inner join, ~515 obs)
-  E3b : Ridge + PCA-5 på NB-SBERT-768 embeddings (inner join, ~515 obs)
+  E3a : Ridge + PCA-5 on MiniLM-384 embeddings  (inner join, ~515 obs)
+  E3b : Ridge + PCA-5 on NB-SBERT-768 embeddings (inner join, ~515 obs)
 
-Lagrer:
-  ols_output/all_experiments_folds.csv   (per-fold tall alle exp)
-  ols_output/all_experiments_summary.csv (aggregert tabell)
+Saves:
+  ols_output/all_experiments_folds.csv   (per-fold metrics for all experiments)
+  ols_output/all_experiments_summary.csv (aggregated summary table)
 """
 
 import numpy as np
@@ -191,7 +191,7 @@ def print_experiment(label, n_feat, fold_df, oof):
     for c in mc:
         if c in fold_df.columns:
             print(f"  {c:<12}: {fold_df[c].mean():.4f}  ± {fold_df[c].std():.4f}")
-    print(f"\nOOF totalt ({oof['correct']}/{oof['n']}):")
+    print(f"\nOOF total ({oof['correct']}/{oof['n']}):")
     print(f"  OOF DA       : {oof['OOF_DA']:.4f}")
     print(f"  p vs 50%     : {oof['p_vs_50']:.4f}")
     print(f"  p vs 57.2%   : {oof['p_vs_572']:.4f}")
@@ -316,7 +316,7 @@ fd_e3b["experiment"] = "E3b"
 fd_e3b.to_csv(f"{OUT_DIR}/E3b_folds.csv", index=False)
 
 
-# ── Samlet tabell ─────────────────────────────────────────────────────
+# ── Summary table ─────────────────────────────────────────────────────
 mc = ["MAE","RMSE","R2","DA","BalAcc","F1_macro"]
 
 experiments = [
@@ -353,13 +353,13 @@ for name, nf, fd, oof in experiments:
 summary_df = pd.DataFrame(summary_rows)
 summary_df.to_csv(f"{OUT_DIR}/all_experiments_summary.csv", index=False)
 
-# Kombiner alle fold-CSVer
+# Combine all fold CSVs
 all_folds = pd.concat([fd_e1a, fd_e1b, fd_e2a, fd_e2b, fd_e3a, fd_e3b],
                        ignore_index=True)
 all_folds.to_csv(f"{OUT_DIR}/all_experiments_folds.csv", index=False)
 
 print(f"\n\n{'='*70}")
-print("SAMLET OVERSIKT")
+print("COMBINED OVERVIEW")
 print(f"{'='*70}")
 print(f"\n{'Exp':<6} {'Feat':>5} {'N':>4} | {'MAE':>8} {'RMSE':>8} {'R2':>7} "
       f"{'DA':>7} {'BalAcc':>7} {'F1mac':>7} | {'p_50':>7} {'p_572':>7} | Alphas per fold")

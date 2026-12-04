@@ -1,24 +1,24 @@
 ﻿"""
 run_e2a_intraday.py
 -------------------
-E2a_intraday: morning vs afternoon split av Cardiff sentiment + crime_share.
+E2a_intraday: morning vs afternoon split of Cardiff sentiment + crime_share.
 
-Konvertering: published_utc -> Europe/Oslo time
-  morning   = før 09:00 Oslo (før børsåpning)
-  afternoon = 09:00–16:30 Oslo (under børsens åpningstid)
-  later     = etter 16:30 (droppes – etter close)
+Conversion: published_utc -> Europe/Oslo time
+  morning   = before 09:00 Oslo (before market open)
+  afternoon = 09:00-16:30 Oslo (during market hours)
+  later     = after 16:30 (dropped - after close)
 
-For hver dag og hver tidsperiode (morning, afternoon):
-  fear_mean       = mean(fear)  over artiklene i perioden
+For each day and each time period (morning, afternoon):
+  fear_mean       = mean(fear)  over articles in the period
   joy_minus_fear  = mean(joy)  - mean(fear)
-  crime_share     = andel av artikler med theme == "crime"
+  crime_share     = share of articles with theme == "crime"
 
-Dager uten artikler i en periode -> fyll med 0.
+Days with no articles in a period -> filled with 0.
 
-Pool: 56 E1 base features + 6 intraday-features = 62 features
-Sammenlignes mot E2a (56 + 3 daglige Cardiff = 59 features).
+Pool: 56 E1 base features + 6 intraday features = 62 features
+Compared against E2a (56 + 3 daily Cardiff = 59 features).
 
-Rapporter: DA, MAE, F1 Down (per fold + snitt + OOF), pluss BalAcc, F1 macro, R² for fullstendighet.
+Reports: DA, MAE, F1 Down (per fold + mean + OOF), plus BalAcc, F1 macro, R2 for completeness.
 """
 
 import numpy as np
@@ -39,21 +39,21 @@ ALPHAS   = np.logspace(-4, 4, 25)
 N_SPLITS = 5
 DROP_MKT = {"date", "ret_next", "Direction_Label", "ret"}
 
-MORNING_END  = 9     # før 09:00 Oslo
-AFTERNOON_END = 16   # før 16:30 Oslo, vi tar 16:30 ved også å sjekke minutter
+MORNING_END  = 9     # before 09:00 Oslo
+AFTERNOON_END = 16   # before 16:30 Oslo; 16:30 boundary handled via minute check
 
-# ── 1) Last per-artikkel Cardiff + nyhetskorpus med tema ──────────────
+# ── 1) Load per-article Cardiff scores + news corpus with theme ───────
 print("Loading article scores + news corpus...")
-art = pd.read_parquet(f"{BASE}/cardiff_article_scores.csv")  # parquet-format med .csv-extension
+art = pd.read_parquet(f"{BASE}/cardiff_article_scores.csv")  # parquet data with .csv extension
 art["published_utc"] = pd.to_datetime(art["published_utc"], utc=True, errors="coerce")
 art = art.dropna(subset=["published_utc"]).copy()
 
 news = pd.read_csv(f"{BASE}/combined_news_dataset_filled.csv",
                    usecols=["id", "theme"], low_memory=False)
 art = art.merge(news, on="id", how="left")
-print(f"  N articles m/timestamp + theme: {len(art)}")
+print(f"  N articles with timestamp + theme: {len(art)}")
 
-# ── 2) Konverter til Oslo tid, klassifiser periode ────────────────────
+# ── 2) Convert to Oslo time and classify period ───────────────────────
 art["oslo"]     = art["published_utc"].dt.tz_convert("Europe/Oslo")
 art["date"]     = art["oslo"].dt.date
 art["hour"]     = art["oslo"].dt.hour
@@ -69,10 +69,10 @@ def label_period(h, m):
 art["period"] = [label_period(h, m) for h, m in zip(art["hour"], art["minute"])]
 print(f"  Period counts: {art['period'].value_counts().to_dict()}")
 
-# Behold bare morning + afternoon
+# Keep only morning + afternoon
 art = art[art["period"].isin(["morning", "afternoon"])].copy()
 
-# ── 3) Aggregér per dag × periode ─────────────────────────────────────
+# ── 3) Aggregate per day x period ────────────────────────────────────
 def agg_period(grp):
     return pd.Series({
         "fear_mean":      grp["fear"].mean(),
@@ -86,11 +86,11 @@ daily_period = (art.groupby(["date", "period"], as_index=False)
                   .reset_index(drop=True))
 print(f"  Daily-period rows: {len(daily_period)}")
 
-# Pivot til wide form: én rad per dato, kolonner per periode
+# Pivot to wide form: one row per date, columns per period
 wide = daily_period.pivot(index="date", columns="period").reset_index()
 wide.columns = ["date"] + [f"{stat}_{per}" for stat, per in wide.columns[1:]]
 
-# Beregn joy_minus_fear per periode
+# Compute joy_minus_fear per period
 wide["joy_minus_fear_morning"]   = wide["joy_mean_morning"]   - wide["fear_mean_morning"]
 wide["joy_minus_fear_afternoon"] = wide["joy_mean_afternoon"] - wide["fear_mean_afternoon"]
 
@@ -102,7 +102,7 @@ INTRADAY_FEATURES = [
 wide[INTRADAY_FEATURES] = wide[INTRADAY_FEATURES].fillna(0)
 print(f"  Intraday features: {INTRADAY_FEATURES}")
 
-# ── 4) Bygg E1 baseline (56 features) ─────────────────────────────────
+# ── 4) Build E1 baseline (56 features) ───────────────────────────────
 df_mkt = pd.read_csv(f"{BASE}/model_ready.csv")
 df_mkt["date"] = pd.to_datetime(df_mkt["date"]).dt.date
 feat_e1 = [c for c in df_mkt.columns if c not in DROP_MKT]
@@ -179,9 +179,9 @@ print(f"  F1 macro     : {oof['F1_macro']:.4f}")
 print(f"  F1 up        : {oof['F1_up']:.4f}")
 print(f"  F1 down      : {oof['F1_down']:.4f}")
 
-# ── 8) Sammenligning mot E2a ──────────────────────────────────────────
+# ── 8) Comparison against E2a ────────────────────────────────────────
 print("\n" + "="*70)
-print("SAMMENLIGNING:  E2a (daglig Cardiff)  vs  E2a_intraday (morning+afternoon)")
+print("COMPARISON:  E2a (daily Cardiff)  vs  E2a_intraday (morning+afternoon)")
 print("="*70)
 e2a = pd.read_csv(f"{OUT_DIR}/E2a_folds.csv")
 print(f"\n{'Metric':<10} {'E2a (59)':>10} {'E2a_intraday (62)':>20} {'Diff':>10}")
@@ -189,8 +189,8 @@ for c in ["DA", "MAE", "BalAcc", "F1_macro", "F1_down"]:
     a = e2a[c].mean(); b = fold_df[c].mean()
     print(f"{c:<10} {a:>10.4f} {b:>20.4f} {b-a:>+10.4f}")
 
-# OOF DA fra E2a (genberegnet for konsistens)
-e2a_oof_da = 0.5459    # fra tidligere kjøring
+# OOF DA from E2a (recomputed for consistency)
+e2a_oof_da = 0.5459    # from prior run
 print(f"\nOOF DA:  E2a={e2a_oof_da:.4f}  E2a_intraday={oof['DA']:.4f}  diff={oof['DA']-e2a_oof_da:+.4f}")
 
 fold_df["experiment"] = "E2a_intraday"

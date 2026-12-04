@@ -1,13 +1,14 @@
 ﻿"""
 run_diebold_mariano.py
 ----------------------
-Kjører alle 6 eksperimenter, fanger OOF-prediksjoner, og kjører
-parvis Diebold-Mariano-test på kvadrerte feil.
+Runs all 6 experiments, captures OOF predictions, and runs
+pairwise Diebold-Mariano tests on squared errors.
 
 Output:
-  ols_output/oof_predictions.csv   (kolonner: date, y_true, E1a, E1b, E2a, E2b, E3a, E3b)
-  ols_output/dm_pvalues.csv        (6x6 p-verdimatrise)
+  ols_output/oof_predictions.csv   (columns: date, y_true, E1a, E1b, E2a, E2b, E3a, E3b)
+  ols_output/dm_pvalues.csv        (6x6 p-value matrix)
 """
+import os
 import numpy as np, pandas as pd
 from scipy.stats import norm
 from sklearn.model_selection import TimeSeriesSplit
@@ -65,7 +66,7 @@ def oof_pca(df, Xc, y_arr):
     return np.array(yt), np.array(yp), dates
 
 
-# ── Last data ─────────────────────────────────────────────────────────
+# ── Load data ─────────────────────────────────────────────────────────
 df_mkt = pd.read_csv(f"{BASE}/model_ready.csv")
 df_mkt["date"] = pd.to_datetime(df_mkt["date"]).dt.date
 df_mkt = df_mkt.sort_values("date").reset_index(drop=True)
@@ -109,14 +110,14 @@ for label, emb_path in [("E3a", "E3_daily_embeddings.parquet"),
     if label == "E3a": yt_e3a, yp_e3a, d_e3a = yt, yp, dts
     else:              yt_e3b, yp_e3b, d_e3b = yt, yp, dts
 
-# Sjekk konsistens
-print(f"\nOOF N per modell: E1a={len(yt_e1a)} E1b={len(yt_e1b)} "
+# Check consistency
+print(f"\nOOF N per model: E1a={len(yt_e1a)} E1b={len(yt_e1b)} "
       f"E2a={len(yt_e2a)} E2b={len(yt_e2b)} E3a={len(yt_e3a)} E3b={len(yt_e3b)}")
 assert len(yt_e1a)==len(yt_e1b)==len(yt_e2a)==len(yt_e2b)==len(yt_e3a)==len(yt_e3b)
 assert np.allclose(yt_e1a, yt_e3a) and np.allclose(yt_e1a, yt_e2a)
-print("Alle y_true identiske over modeller -> sammenlignbare prediksjoner")
+print("All y_true identical across models -> comparable predictions")
 
-# Lagre OOF-prediksjoner
+# Save OOF predictions
 oof_df = pd.DataFrame({
     "date": d_e1a, "y_true": yt_e1a,
     "E1a": yp_e1a, "E1b": yp_e1b, "E2a": yp_e2a, "E2b": yp_e2b,
@@ -161,17 +162,17 @@ p_df  = pd.DataFrame(p_mat,  index=names, columns=names)
 dm_df = pd.DataFrame(dm_mat, index=names, columns=names)
 
 print("\n" + "="*60)
-print("Diebold-Mariano p-verdier (toveis, kvadrerte feil)")
+print("Diebold-Mariano p-values (two-sided, squared errors)")
 print("="*60)
 print(p_df.round(3))
 
 print("\n" + "="*60)
-print("DM-statistikker  (positiv = rad-modell har høyere MSE)")
+print("DM statistics  (positive = row model has higher MSE)")
 print("="*60)
 print(dm_df.round(3))
 
-# MSE-snitt for kontekst
-print("\nOOF MSE per modell:")
+# Mean MSE for reference
+print("\nOOF MSE per model:")
 for m in names:
     mse = np.mean(errors[m]**2)
     print(f"  {m}: {mse:.8f}")
