@@ -1,4 +1,4 @@
-"""
+﻿"""
 run_all_experiments.py
 -----------------------
 Kjører alle seks eksperimenter konsistent med 56-feature baseline
@@ -32,8 +32,8 @@ from sklearn.metrics import (
 import os
 
 # ── Config ────────────────────────────────────────────────────────────
-BASE     = "C:/Users/marku/Documents/Dokumenter/Masteroppgave/extracted/Data"
-OUT_DIR  = os.path.join(BASE, "ols_output")
+BASE     = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
+OUT_DIR  = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "output")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 ALPHAS   = np.logspace(-4, 4, 25)

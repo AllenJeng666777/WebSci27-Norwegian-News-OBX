@@ -1,4 +1,4 @@
-"""
+﻿"""
 run_diebold_mariano.py
 ----------------------
 Kjører alle 6 eksperimenter, fanger OOF-prediksjoner, og kjører
@@ -16,8 +16,8 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
 from sklearn.linear_model import Ridge, RidgeCV
 
-BASE     = "C:/Users/marku/Documents/Dokumenter/Masteroppgave/extracted/Data"
-OUT_DIR  = BASE + "/ols_output"
+BASE     = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
+OUT_DIR  = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "output")
 ALPHAS   = np.logspace(-4, 4, 25)
 N_SPLITS = 5; TOP_K = 15; N_PCS = 5
 DROP_MKT = {"date","ret_next","Direction_Label","ret"}

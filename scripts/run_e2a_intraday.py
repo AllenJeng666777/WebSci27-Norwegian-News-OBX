@@ -1,4 +1,4 @@
-"""
+﻿"""
 run_e2a_intraday.py
 -------------------
 E2a_intraday: morning vs afternoon split av Cardiff sentiment + crime_share.
@@ -33,8 +33,8 @@ from sklearn.metrics import (mean_absolute_error, mean_squared_error, r2_score,
 import os
 
 # ── Config ────────────────────────────────────────────────────────────
-BASE     = "C:/Users/marku/Documents/Dokumenter/Masteroppgave/extracted/Data"
-OUT_DIR  = os.path.join(BASE, "ols_output")
+BASE     = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
+OUT_DIR  = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "output")
 ALPHAS   = np.logspace(-4, 4, 25)
 N_SPLITS = 5
 DROP_MKT = {"date", "ret_next", "Direction_Label", "ret"}

@@ -1,4 +1,4 @@
-"""
+﻿"""
 ols_sensitivity.py  (E1)
 ------------------------
 Feature pool : all columns of model_ready.csv EXCEPT
@@ -17,8 +17,8 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import RidgeCV
 
 # ── Config ────────────────────────────────────────────────────────────
-BASE    = "C:/Users/marku/Documents/Dokumenter/Masteroppgave/extracted/Data"
-OUT_DIR = os.path.join(BASE, "ols_output", "csv")
+BASE    = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
+OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "output", "csv")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 ALPHAS   = np.logspace(-4, 4, 25)
